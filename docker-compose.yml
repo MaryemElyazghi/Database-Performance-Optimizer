@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # Database Performance Optimizer Application
+  # ============================================
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: db-optimizer
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - JAVA_OPTS=-Xms256m -Xmx1g
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/dashboard/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - optimizer-net
+
+  # ============================================
+  # Oracle Database (for production/integration testing)
+  # Uncomment to use with Oracle profile
+  # ============================================
+  # oracle-db:
+  #   image: container-registry.oracle.com/database/express:21.3.0-xe
+  #   container_name: oracle-db
+  #   ports:
+  #     - "1521:1521"
+  #     - "5500:5500"
+  #   environment:
+  #     - ORACLE_PWD=OraclePass123
+  #     - ORACLE_CHARACTERSET=AL32UTF8
+  #   volumes:
+  #     - oracle-data:/opt/oracle/oradata
+  #     - ./src/main/resources/db/migration:/opt/oracle/scripts/startup
+  #   healthcheck:
+  #     test: ["CMD", "sqlplus", "-L", "sys/OraclePass123@//localhost:1521/XE as sysdba", "@healthcheck.sql"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 10
+  #     start_period: 120s
+  #   networks:
+  #     - optimizer-net
+
+  # ============================================
+  # App with Oracle profile
+  # ============================================
+  # app-oracle:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   container_name: db-optimizer-oracle
+  #   ports:
+  #     - "8080:8080"
+  #   environment:
+  #     - SPRING_PROFILES_ACTIVE=oracle
+  #     - ORACLE_HOST=oracle-db
+  #     - ORACLE_PORT=1521
+  #     - ORACLE_SID=XE
+  #     - ORACLE_USER=dboptimizer
+  #     - ORACLE_PASSWORD=OptPass123
+  #     - JAVA_OPTS=-Xms512m -Xmx2g
+  #   depends_on:
+  #     oracle-db:
+  #       condition: service_healthy
+  #   networks:
+  #     - optimizer-net
+
+networks:
+  optimizer-net:
+    driver: bridge
+
+volumes:
+  oracle-data:
